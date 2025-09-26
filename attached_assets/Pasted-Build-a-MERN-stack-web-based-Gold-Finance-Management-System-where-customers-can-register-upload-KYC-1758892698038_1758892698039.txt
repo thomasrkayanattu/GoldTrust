@@ -1,0 +1,94 @@
+Build a MERN stack web-based Gold Finance Management System where customers can register, upload KYC and gold details, apply for loans, track EMIs, invest in a digital gold wallet, while staff verify KYC/gold and admin manages loans, users, and revenue. The system must have role-based authentication (customer/staff/admin), loan application workflow (Pending → Verified → Approved → Sanctioned), EMI reminder notifications, and wallet transactions with real-time gold price API integration."
+
+📂 Project Structure
+Backend (Node.js + Express)
+backend/
+│── server.js                # Main entry point
+│── config/
+│    └── db.js               # MongoDB connection
+│── models/
+│    ├── User.js             # Customer, Staff, Admin schema
+│    ├── Loan.js             # Loan details & status
+│    ├── EMI.js              # EMI schedule & payments
+│    └── Wallet.js           # Digital gold wallet
+│── routes/
+│    ├── auth.js             # Login/Register
+│    ├── kyc.js              # KYC upload & verification
+│    ├── gold.js             # Gold details
+│    ├── loan.js             # Loan application & tracking
+│    ├── emi.js              # EMI payments
+│    └── wallet.js           # Wallet transactions
+│── middleware/
+│    └── authMiddleware.js   # JWT + role-based access
+│── utils/
+│    ├── goldPrice.js        # Fetch live gold price API
+│    └── mailer.js           # Send email notifications
+│── .env                     # Secrets (Mongo URI, JWT, API keys)
+Frontend (React + Bootstrap)
+frontend/
+│── public/
+│── src/
+│    ├── components/
+│    │    ├── Navbar.js
+│    │    ├── Footer.js
+│    │    └── ProtectedRoute.js
+│    ├── pages/
+│    │    ├── Auth/ (Login/Register)
+│    │    ├── Customer/ (KYC Upload, Apply Loan, EMI, Wallet)
+│    │    ├── Staff/ (Verify KYC, Verify Gold)
+│    │    ├── Admin/ (Dashboard, Approve Loans, Reports)
+│    ├── services/
+│    │    ├── api.js        # Axios instance
+│    │    ├── authService.js
+│    │    ├── loanService.js
+│    │    └── walletService.js
+│    ├── App.js
+│    └── index.js
+⚙️ Development Flow
+Authentication & Roles
+
+JWT login/register
+
+Middleware to check roles (customer, staff, admin)
+
+KYC Upload
+
+Multer for file uploads (PAN, Aadhaar, photo, income proof)
+
+Staff verifies manually (status update).
+
+Gold Details & Loan Value
+
+Customer enters type + weight + purity.
+
+System fetches live gold price via API → calculates eligible loan.
+
+Loan Workflow
+
+Customer applies for loan.
+
+Staff verifies gold → status updated.
+
+Admin approves loan → disbursement simulated (credit to wallet).
+
+EMI Management
+
+Generate EMI schedule.
+
+Customer pays via Razorpay/Paytm (simulation).
+
+Reminders sent via NodeMailer.
+
+Digital Gold Wallet
+
+Customer buys gold units → balance updates with live gold price.
+
+Option to convert into jewelry.
+
+Admin Dashboard
+
+View all users, staff, loans, repayments.
+
+Manage loan schemes & interest rates.
+
+Generate revenue reports.
