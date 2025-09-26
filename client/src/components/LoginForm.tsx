@@ -5,22 +5,49 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Shield, User, Users, Crown } from "lucide-react";
+import { Shield, User, Users, Crown, UserPlus } from "lucide-react";
+import { RegistrationForm } from "./RegistrationForm";
 
 interface LoginFormProps {
   onLogin?: (credentials: { username: string; password: string; role: string }) => void;
+  onRegister?: (userData: any) => void;
 }
 
-export function LoginForm({ onLogin }: LoginFormProps) {
+export function LoginForm({ onLogin, onRegister }: LoginFormProps) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [selectedRole, setSelectedRole] = useState("customer");
+  const [isRegistering, setIsRegistering] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     console.log('Login attempt:', { username, role: selectedRole });
     onLogin?.({ username, password, role: selectedRole });
   };
+
+  const handleRegister = async (userData: any) => {
+    if (onRegister) {
+      await onRegister(userData);
+      setIsRegistering(false);
+    }
+  };
+
+  const handleSwitchToLogin = () => {
+    setIsRegistering(false);
+  };
+
+  const handleSwitchToRegister = () => {
+    setIsRegistering(true);
+  };
+
+  if (isRegistering) {
+    return (
+      <RegistrationForm 
+        onRegister={handleRegister}
+        onSwitchToLogin={handleSwitchToLogin}
+      />
+    );
+  }
 
   const roles = [
     { id: "customer", label: "Customer", icon: User, color: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200" },
@@ -103,6 +130,20 @@ export function LoginForm({ onLogin }: LoginFormProps) {
             Sign In
           </Button>
         </form>
+
+        <div className="mt-6 text-center">
+          <p className="text-sm text-muted-foreground">
+            Don't have an account?{" "}
+            <Button
+              variant="ghost"
+              className="p-0 h-auto font-semibold text-primary hover:bg-transparent hover:text-primary/80"
+              onClick={handleSwitchToRegister}
+              data-testid="button-switch-to-register"
+            >
+              Register here
+            </Button>
+          </p>
+        </div>
       </CardContent>
     </Card>
   );

@@ -22,6 +22,8 @@ interface User {
   name: string;
   role: "customer" | "staff" | "admin";
   goldBalance: number;
+  email?: string;
+  phone?: string;
 }
 
 function Router({ user, onLogout }: { user: User | null; onLogout: () => void }) {
@@ -50,23 +52,86 @@ function LoginPage({ onLogin }: { onLogin: (user: User) => void }) {
   const [, navigate] = useLocation();
 
   const handleLogin = (credentials: { username: string; password: string; role: string }) => {
-    // Mock user creation based on role
-    const mockUser: User = {
-      id: `user_${Date.now()}`,
-      name: credentials.username,
-      role: credentials.role as "customer" | "staff" | "admin",
-      goldBalance: credentials.role === "customer" ? 125.5 : 0
-    };
-    
-    // Store user in localStorage for demo persistence
-    localStorage.setItem('goldFinanceUser', JSON.stringify(mockUser));
-    onLogin(mockUser);
-    navigate('/dashboard');
+    // Check if user exists in localStorage
+    const existingUsers = JSON.parse(localStorage.getItem('goldFinanceUsers') || '[]');
+    const existingUser = existingUsers.find((user: any) => 
+      user.name === credentials.username && user.role === credentials.role
+    );
+
+    if (existingUser) {
+      // Store current user session
+      localStorage.setItem('goldFinanceUser', JSON.stringify(existingUser));
+      onLogin(existingUser);
+      navigate('/dashboard');
+    } else {
+      // For demo purposes, create a mock user if credentials match demo patterns
+      if (credentials.username.toLowerCase() === credentials.role || 
+          credentials.username.toLowerCase() === 'demo') {
+        const mockUser: User = {
+          id: `user_${Date.now()}`,
+          name: credentials.username,
+          role: credentials.role as "customer" | "staff" | "admin",
+          goldBalance: credentials.role === "customer" ? 125.5 : 0
+        };
+        
+        localStorage.setItem('goldFinanceUser', JSON.stringify(mockUser));
+        onLogin(mockUser);
+        navigate('/dashboard');
+      } else {
+        alert('Invalid credentials. Please register first or use demo credentials.');
+      }
+    }
+  };
+
+  const handleRegister = async (userData: any) => {
+    try {
+      // Get existing users from localStorage
+      const existingUsers = JSON.parse(localStorage.getItem('goldFinanceUsers') || '[]');
+      
+      // Check if user already exists
+      const userExists = existingUsers.find((user: any) => 
+        user.email === userData.email || user.name === userData.name
+      );
+
+      if (userExists) {
+        alert('User with this email or name already exists. Please use different credentials.');
+        return;
+      }
+
+      // Create new user
+      const newUser: User = {
+        id: `user_${Date.now()}`,
+        name: userData.name,
+        role: userData.role,
+        goldBalance: userData.role === "customer" ? 0 : 0,
+        email: userData.email,
+        phone: userData.phone
+      };
+
+      // Add to users array
+      existingUsers.push(newUser);
+      localStorage.setItem('goldFinanceUsers', JSON.stringify(existingUsers));
+
+      // Set current user session
+      localStorage.setItem('goldFinanceUser', JSON.stringify(newUser));
+      
+      console.log('User registered successfully:', {
+        name: newUser.name,
+        email: userData.email,
+        role: newUser.role
+      });
+
+      onLogin(newUser);
+      navigate('/dashboard');
+    } catch (error) {
+      console.error('Registration error:', error);
+      alert('Registration failed. Please try again.');
+    }
   };
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <LoginForm onLogin={handleLogin} />
+      <LoginForm onLogin={handleLogin} onRegister={handleRegister} />
     </div>
   );
 }
