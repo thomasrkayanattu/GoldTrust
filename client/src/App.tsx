@@ -24,6 +24,7 @@ interface User {
   goldBalance: number;
   email?: string;
   phone?: string;
+  password?: string;
 }
 
 function Router({ user, onLogout }: { user: User | null; onLogout: () => void }) {
@@ -55,7 +56,9 @@ function LoginPage({ onLogin }: { onLogin: (user: User) => void }) {
     // Check if user exists in localStorage
     const existingUsers = JSON.parse(localStorage.getItem('goldFinanceUsers') || '[]');
     const existingUser = existingUsers.find((user: any) => 
-      user.name === credentials.username && user.role === credentials.role
+      user.name === credentials.username && 
+      user.role === credentials.role &&
+      user.password === credentials.password // Simple password validation
     );
 
     if (existingUser) {
@@ -64,21 +67,23 @@ function LoginPage({ onLogin }: { onLogin: (user: User) => void }) {
       onLogin(existingUser);
       navigate('/dashboard');
     } else {
-      // For demo purposes, create a mock user if credentials match demo patterns
-      if (credentials.username.toLowerCase() === credentials.role || 
-          credentials.username.toLowerCase() === 'demo') {
+      // For demo purposes, allow demo credentials
+      if ((credentials.username.toLowerCase() === credentials.role || 
+           credentials.username.toLowerCase() === 'demo') &&
+          credentials.password === 'demo123') {
         const mockUser: User = {
           id: `user_${Date.now()}`,
           name: credentials.username,
           role: credentials.role as "customer" | "staff" | "admin",
-          goldBalance: credentials.role === "customer" ? 125.5 : 0
+          goldBalance: 0, // Demo users also start with empty gold wallet
+          password: 'demo123'
         };
         
         localStorage.setItem('goldFinanceUser', JSON.stringify(mockUser));
         onLogin(mockUser);
         navigate('/dashboard');
       } else {
-        alert('Invalid credentials. Please register first or use demo credentials.');
+        alert('Invalid credentials. Please check your username, password, and role, or register for a new account.');
       }
     }
   };
@@ -98,14 +103,15 @@ function LoginPage({ onLogin }: { onLogin: (user: User) => void }) {
         return;
       }
 
-      // Create new user
+      // Create new user with empty portfolio
       const newUser: User = {
         id: `user_${Date.now()}`,
         name: userData.name,
         role: userData.role,
-        goldBalance: userData.role === "customer" ? 0 : 0,
+        goldBalance: 0, // New customers start with empty gold wallet
         email: userData.email,
-        phone: userData.phone
+        phone: userData.phone,
+        password: userData.password // Store password for authentication
       };
 
       // Add to users array
@@ -186,11 +192,13 @@ function DashboardPage({ user }: { user: User }) {
         <CustomerDashboard 
           user={{
             name: user.name,
-            kycStatus: "verified",
+            kycStatus: "pending", // New customers start with pending KYC
             goldBalance: user.goldBalance,
-            totalLoans: 2,
-            activeEmis: 3
+            totalLoans: 0, // New customers start with no loans
+            activeEmis: 0  // New customers start with no EMIs
           }}
+          loans={[]} // Empty loans array for new customers
+          emis={[]}  // Empty EMIs array for new customers
           onApplyLoan={handleApplyLoan}
           onUploadKYC={handleUploadKYC}
         />

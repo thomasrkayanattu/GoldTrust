@@ -13,8 +13,30 @@ import {
   PlusCircle, 
   FileText,
   TrendingUp,
-  AlertCircle
+  AlertCircle,
+  Package
 } from "lucide-react";
+
+interface Loan {
+  id: string;
+  amount: number;
+  goldWeight: number;
+  goldPurity: number;
+  status: "pending" | "verified" | "approved" | "sanctioned" | "rejected";
+  appliedDate: string;
+  eligibleAmount: number;
+}
+
+interface EMI {
+  id: string;
+  loanId: string;
+  amount: number;
+  dueDate: string;
+  status: "pending" | "paid" | "overdue";
+  emiNumber: number;
+  totalEmis: number;
+  remainingAmount: number;
+}
 
 interface CustomerDashboardProps {
   user?: {
@@ -24,6 +46,8 @@ interface CustomerDashboardProps {
     totalLoans: number;
     activeEmis: number;
   };
+  loans?: Loan[];
+  emis?: EMI[];
   onApplyLoan?: () => void;
   onUploadKYC?: () => void;
 }
@@ -31,60 +55,17 @@ interface CustomerDashboardProps {
 export function CustomerDashboard({ 
   user = {
     name: "John Doe",
-    kycStatus: "verified",
-    goldBalance: 125.5,
-    totalLoans: 2,
-    activeEmis: 3
+    kycStatus: "pending",
+    goldBalance: 0,
+    totalLoans: 0,
+    activeEmis: 0
   },
+  loans = [],
+  emis = [],
   onApplyLoan,
   onUploadKYC
 }: CustomerDashboardProps) {
   
-  // Mock data for demonstration
-  const mockLoans = [
-    {
-      id: "LN001",
-      amount: 250000,
-      goldWeight: 50,
-      goldPurity: 22,
-      status: "sanctioned" as const,
-      appliedDate: "2024-01-15",
-      eligibleAmount: 275000
-    },
-    {
-      id: "LN002",
-      amount: 500000,
-      goldWeight: 100,
-      goldPurity: 24,
-      status: "verified" as const,
-      appliedDate: "2024-01-10",
-      eligibleAmount: 550000
-    }
-  ];
-
-  const mockEmis = [
-    {
-      id: "EMI001",
-      loanId: "LN001",
-      amount: 12500,
-      dueDate: "2024-01-25",
-      status: "pending" as const,
-      emiNumber: 3,
-      totalEmis: 24,
-      remainingAmount: 275000
-    },
-    {
-      id: "EMI002",
-      loanId: "LN001",
-      amount: 12500,
-      dueDate: "2024-02-25",
-      status: "pending" as const,
-      emiNumber: 4,
-      totalEmis: 24,
-      remainingAmount: 262500
-    }
-  ];
-
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -93,7 +74,8 @@ export function CustomerDashboard({
     }).format(amount);
   };
 
-  const upcomingEMI = mockEmis[0];
+  const upcomingEMI = emis.find(emi => emi.status === "pending");
+  const isFirstTimeUser = user.totalLoans === 0 && user.goldBalance === 0;
 
   return (
     <div className="space-y-6 p-6">
@@ -101,12 +83,33 @@ export function CustomerDashboard({
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-foreground">Welcome, {user.name}</h1>
-          <p className="text-muted-foreground">Manage your gold finance portfolio</p>
+          <p className="text-muted-foreground">
+            {isFirstTimeUser ? "Start your gold finance journey" : "Manage your gold finance portfolio"}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge status={user.kycStatus} />
         </div>
       </div>
+
+      {/* First Time User Welcome */}
+      {isFirstTimeUser && (
+        <Card className="border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20">
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-4">
+              <Package className="w-8 h-8 text-blue-600" />
+              <div className="flex-1">
+                <h3 className="font-semibold text-blue-800 dark:text-blue-200">
+                  Welcome to GoldFinance!
+                </h3>
+                <p className="text-sm text-blue-700 dark:text-blue-300">
+                  Complete your KYC verification and start applying for gold-backed loans. Your journey to financial freedom begins here.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* KYC Alert */}
       {user.kycStatus !== "verified" && (
@@ -146,6 +149,9 @@ export function CustomerDashboard({
               <div>
                 <p className="text-sm text-muted-foreground">Gold Balance</p>
                 <p className="text-2xl font-bold">{user.goldBalance}g</p>
+                {user.goldBalance === 0 && (
+                  <p className="text-xs text-muted-foreground">No gold yet</p>
+                )}
               </div>
             </div>
           </CardContent>
@@ -160,6 +166,9 @@ export function CustomerDashboard({
               <div>
                 <p className="text-sm text-muted-foreground">Active Loans</p>
                 <p className="text-2xl font-bold">{user.totalLoans}</p>
+                {user.totalLoans === 0 && (
+                  <p className="text-xs text-muted-foreground">Apply for your first loan</p>
+                )}
               </div>
             </div>
           </CardContent>
@@ -174,6 +183,9 @@ export function CustomerDashboard({
               <div>
                 <p className="text-sm text-muted-foreground">Pending EMIs</p>
                 <p className="text-2xl font-bold">{user.activeEmis}</p>
+                {user.activeEmis === 0 && (
+                  <p className="text-xs text-muted-foreground">No EMIs pending</p>
+                )}
               </div>
             </div>
           </CardContent>
@@ -188,6 +200,9 @@ export function CustomerDashboard({
               <div>
                 <p className="text-sm text-muted-foreground">Portfolio Value</p>
                 <p className="text-2xl font-bold">{formatCurrency(user.goldBalance * 6500)}</p>
+                {user.goldBalance === 0 && (
+                  <p className="text-xs text-muted-foreground">Start investing in gold</p>
+                )}
               </div>
             </div>
           </CardContent>
@@ -230,9 +245,10 @@ export function CustomerDashboard({
               data-testid="button-apply-loan"
               className="w-full justify-start"
               size="lg"
+              disabled={user.kycStatus !== "verified"}
             >
               <PlusCircle className="w-5 h-5 mr-3" />
-              Apply for New Loan
+              {isFirstTimeUser ? "Apply for Your First Loan" : "Apply for New Loan"}
             </Button>
             <Button 
               variant="outline" 
@@ -241,16 +257,17 @@ export function CustomerDashboard({
               data-testid="button-view-wallet"
             >
               <Wallet className="w-5 h-5 mr-3" />
-              View Gold Wallet
+              {user.goldBalance > 0 ? "View Gold Wallet" : "Start Gold Investment"}
             </Button>
             <Button 
               variant="outline" 
               className="w-full justify-start"
               size="lg"
               data-testid="button-view-emis"
+              disabled={user.activeEmis === 0}
             >
               <CreditCard className="w-5 h-5 mr-3" />
-              Track EMI Payments
+              {user.activeEmis > 0 ? "Track EMI Payments" : "No EMIs to Track"}
             </Button>
           </CardContent>
         </Card>
@@ -279,18 +296,55 @@ export function CustomerDashboard({
         <div className="space-y-6">
           <h2 className="text-xl font-semibold">Recent Loan Applications</h2>
           <div className="space-y-4">
-            {mockLoans.map((loan) => (
-              <LoanStatusCard key={loan.id} loan={loan} />
-            ))}
+            {loans.length > 0 ? (
+              loans.map((loan) => (
+                <LoanStatusCard key={loan.id} loan={loan} />
+              ))
+            ) : (
+              <Card className="border-dashed border-2 border-muted-foreground/25">
+                <CardContent className="pt-6">
+                  <div className="text-center py-8">
+                    <FileText className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+                    <h3 className="font-semibold text-muted-foreground mb-2">No Loan Applications</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      {user.kycStatus === "verified" 
+                        ? "You haven't applied for any loans yet. Start by applying for your first loan." 
+                        : "Complete your KYC verification to apply for loans."
+                      }
+                    </p>
+                    {user.kycStatus === "verified" && (
+                      <Button onClick={onApplyLoan} data-testid="button-apply-first-loan">
+                        <PlusCircle className="w-4 h-4 mr-2" />
+                        Apply for Loan
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
 
         <div className="space-y-6">
           <h2 className="text-xl font-semibold">Upcoming EMIs</h2>
           <div className="space-y-4">
-            {mockEmis.map((emi) => (
-              <EMICard key={emi.id} emi={emi} />
-            ))}
+            {emis.length > 0 ? (
+              emis.map((emi) => (
+                <EMICard key={emi.id} emi={emi} />
+              ))
+            ) : (
+              <Card className="border-dashed border-2 border-muted-foreground/25">
+                <CardContent className="pt-6">
+                  <div className="text-center py-8">
+                    <CreditCard className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+                    <h3 className="font-semibold text-muted-foreground mb-2">No EMIs Scheduled</h3>
+                    <p className="text-sm text-muted-foreground">
+                      You don't have any EMI payments scheduled. EMIs will appear here once your loan is sanctioned.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
       </div>
